@@ -599,6 +599,10 @@ class AdvisorVisitSurvey(models.Model):
             return self.visit.get_created_at_with_location_display()
         else:
             return self.created_at.strftime("%-I:%M %p on %A, %B %-d") + " at Test Campus"
+
+    @property
+    def has_followup(self):
+        return self.followups.filter(hidden=False).exists()
         
     def get_survey_expiry(self):
         return (self.created_at + datetime.timedelta(days=SURVEY_EXPIRY_DAYS)).strftime("%A, %B %-d at %-I:%M %p")
@@ -620,3 +624,26 @@ class AdvisorVisitSurvey(models.Model):
                 survey.delete()
             else:
                 print('delete', survey)
+
+
+class AdvisorVisitSurveyFollowUp(models.Model):
+    survey = models.ForeignKey(AdvisorVisitSurvey, related_name='followups', on_delete=models.CASCADE)
+    content = models.TextField(verbose_name='Contents')
+    file_attachment = models.FileField(storage=UploadedFileStorage, null=True, blank=True, upload_to=attachment_upload_to, max_length=500)
+    file_mediatype = models.CharField(max_length=200, null=True, blank=True, editable=False)
+    created_by = models.ForeignKey(Person, related_name='advisor_visit_survey_followups', on_delete=models.PROTECT)
+    created_at = models.DateTimeField(default=datetime.datetime.now)
+    hidden = models.BooleanField(null=False, db_index=True, default=False)
+    config = JSONField(null=False, blank=False, default=dict)
+    markup = config_property('markup', 'plain')
+    math = config_property('math', False)
+
+    def html_content(self):
+        return markup_to_html(self.content, self.markup, restricted=False)
+
+    def attachment_filename(self):
+        _, filename = os.path.split(self.file_attachment.name)
+        return filename
+
+    def delete(self, *args, **kwargs):
+        raise NotImplementedError("This object cannot be deleted; set the hidden flag instead.")

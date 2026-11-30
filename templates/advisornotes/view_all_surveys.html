@@ -18,6 +18,7 @@ $(function() {
     'scrollY': false, 
     "columnDefs": [
     { "width": "25%", "targets": [0, 1, 2, 3] },
+    { "orderable": false, "targets": [0] }
     ]
   } );
 } );
@@ -52,13 +53,13 @@ $(function() {
                 {% endif %}
             </td>
             <td><span class="sort">{{ survey.created_at.isoformat }}</span>{{ survey.created_at }}</td>
-            <td>{{ survey.completed_at }}</td>
+            <td><span class="sort">{{ survey.completed_at.isoformat }}</span>{{ survey.completed_at }}</td>
             <td class="{% if survey.overall == 5 %} excellent
                        {% elif survey.overall == 4 %} verygood
                        {% elif survey.overall == 3 %} good
                        {% elif survey.overall == 2 %} fair
                        {% elif survey.overall == 1 %} needsimprovement
-                       {% endif %}"><span class="sort">{{ survey.overall }}</span>{{ survey.get_overall_display }}</td>
+                       {% endif %}"><span class="sort">{{ survey.overall }}</span>{{ survey.get_overall_display }} {% if survey.has_followup and admin %}<i class="fa fa-comments" title="Follow-Up Added"></i>{% endif %}</td>
         </tr>
         {% endfor %}
     </tbody>
