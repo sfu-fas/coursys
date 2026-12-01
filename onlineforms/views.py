@@ -1558,18 +1558,29 @@ def view_submission_progress(request, form_slug, formsubmit_slug):
     
     form_submission = get_object_or_404(FormSubmission, form__slug=form_slug, slug=formsubmit_slug)
     form = form_submission.form
-
-    progress_bar_enabled = form_submission.form.progress_bar
+    progress_bar_enabled = form.progress_bar
     if not progress_bar_enabled:
         return render(request, 'onlineforms/admin/view_progress.html', {'disabled': True})
     
     sheetsubs = SheetSubmission.objects.filter(form_submission=form_submission)
-    sheets = Sheet.objects.filter(Q(progress_bar=True) | Q(is_initial=True), Q(active=True) | Q(id__in=sheetsubs.values('sheet')), form=form).order_by('order')
+    submitted_inactive_sheet_originals = sheetsubs.filter(sheet__active=False).values('sheet__original_id')
+    submitted_sheet_ids_query = sheetsubs.values('sheet_id')
+    sheets = Sheet.objects.filter(Q(progress_bar=True) | Q(is_initial=True), Q(active=True) | Q(id__in=submitted_sheet_ids_query), form=form
+                                  ).exclude(Q(active=True, original_id__in=submitted_inactive_sheet_originals)& ~Q(id__in=submitted_sheet_ids_query)
+                                  ).order_by('order')
     complete = form_submission.status == 'DONE'
     sheet_progress = []
+    sheet_groups = {}
     for sheet in sheets:
-        complete_sheets = sheetsubs.filter(sheet=sheet, status='DONE')
-        pend_sheets = sheetsubs.filter(sheet=sheet, status='WAIT')
+        sheet_groups.setdefault(sheet.original_id or sheet.id, []).append(sheet)
+
+    submitted_sheet_ids = set(sheetsubs.values_list('sheet_id', flat=True))
+    for sheet_group in sheet_groups.values():
+        submitted_sheets = [sheet for sheet in sheet_group if sheet.id in submitted_sheet_ids]
+        sheet = next((sheet for sheet in submitted_sheets if not sheet.active), submitted_sheets[0] if submitted_sheets else sheet_group[0])
+        group_sheet_ids = [group_sheet.id for group_sheet in sheet_group]
+        complete_sheets = sheetsubs.filter(sheet_id__in=group_sheet_ids, status='DONE')
+        pend_sheets = sheetsubs.filter(sheet_id__in=group_sheet_ids, status='WAIT')
         if complete_sheets and not pend_sheets:
             status = 'complete'
         elif pend_sheets:
