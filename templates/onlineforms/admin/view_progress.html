@@ -15,8 +15,10 @@
 {% endblock %}
 
 {% block content %}
-{% if disabled %}
-Form progress has been disabled for this form.
+{% if nonsfu %}
+	<b>Non-SFU users cannot view form progress.</b>
+{% elif disabled %}
+	<b>Form progress has been disabled for this form or access to this page has expired.</b>
 {% else %}
 	{% if complete %}
 		<p><b>This form has been marked as complete.</b></p>

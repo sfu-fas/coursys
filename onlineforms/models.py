@@ -1249,7 +1249,7 @@ class SheetSubmission(models.Model):
         msg.send()
 
     def requires_progress_bar_info(self):
-        return self.sheet.is_initial and self.form_submission.form.progress_bar
+        return self.sheet.is_initial and self.form_submission.form.progress_bar and self.form_submission.initiator.isSFUPerson()
 
     def email_progress_bar_info(self):
         subject = 'Progress of %s' % (self.form_submission.form.title)

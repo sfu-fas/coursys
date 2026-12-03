@@ -1551,36 +1551,57 @@ def view_submission_progress(request, form_slug, formsubmit_slug):
     is_initiator = False
     if not form_submissions:
         user = get_object_or_404(Person, userid=request.user.username)
-        is_initiator = SheetSubmission.objects.filter(form_submission__slug=formsubmit_slug, form_submission__initiator__sfuFormFiller=user, sheet__is_initial=True).exists()
+        is_initiator = SheetSubmission.objects.filter(form_submission__slug=formsubmit_slug, form_submission__form__slug=form_slug, form_submission__initiator__sfuFormFiller=user, sheet__is_initial=True).exists()
 
     if not is_initiator and not form_submissions:
         raise Http404
     
     form_submission = get_object_or_404(FormSubmission, form__slug=form_slug, slug=formsubmit_slug)
     form = form_submission.form
+    complete = (form_submission.status == 'DONE')
     progress_bar_enabled = form.progress_bar
-    if not progress_bar_enabled:
-        return render(request, 'onlineforms/admin/view_progress.html', {'disabled': True})
-    
+    expired = False
+    if complete:
+        last_sheet_completion = form_submission.last_sheet_completion()
+        if last_sheet_completion is not None:
+            expiry_date = last_sheet_completion + datetime.timedelta(days=30)
+            if datetime.datetime.today() > expiry_date:
+                expired = True
+
+    nonsfu = form_submission.initiator.nonSFUFormFiller
+    if not progress_bar_enabled or expired or nonsfu:
+        return render(request, 'onlineforms/admin/view_progress.html', {'disabled': True, 'form': form, 'nonsfu': nonsfu})
+
     sheetsubs = SheetSubmission.objects.filter(form_submission=form_submission)
-    submitted_inactive_sheet_originals = sheetsubs.filter(sheet__active=False).values('sheet__original_id')
     submitted_sheet_ids_query = sheetsubs.values('sheet_id')
-    sheets = Sheet.objects.filter(Q(progress_bar=True) | Q(is_initial=True), Q(active=True) | Q(id__in=submitted_sheet_ids_query), form=form
-                                  ).exclude(Q(active=True, original_id__in=submitted_inactive_sheet_originals)& ~Q(id__in=submitted_sheet_ids_query)
-                                  ).order_by('order')
-    complete = form_submission.status == 'DONE'
+
+    enabled_sheets = Sheet.objects.filter(form=form, active=True)
+    enabled_sheets = enabled_sheets.filter(Q(progress_bar=True) | Q(is_initial=True))
+    enabled_sheet_originals = enabled_sheets.values('original_id')
+
+    # criteria for sheets to display in progress view:
+    # 1) the active version has progress tracking enabled, or is the initial sheet
+    # 2) include active versions and any inactive versions that have a submission
+
+    sheets = Sheet.objects.filter(form=form)
+    sheets = sheets.filter(original_id__in=enabled_sheet_originals)
+    sheets = sheets.filter(Q(active=True) | Q(id__in=submitted_sheet_ids_query))
+    sheets = sheets.order_by('order')
     sheet_progress = []
+    # group sheets by original_id (in case of multiple versions of the same sheet have been submitted, we want them to appear in the same step)
     sheet_groups = {}
     for sheet in sheets:
-        sheet_groups.setdefault(sheet.original_id or sheet.id, []).append(sheet)
+        original_sheet_id = sheet.original_id or sheet.id
+        if original_sheet_id not in sheet_groups:
+            sheet_groups[original_sheet_id] = []
+        sheet_groups[original_sheet_id].append(sheet)
 
-    submitted_sheet_ids = set(sheetsubs.values_list('sheet_id', flat=True))
     for sheet_group in sheet_groups.values():
-        submitted_sheets = [sheet for sheet in sheet_group if sheet.id in submitted_sheet_ids]
-        sheet = next((sheet for sheet in submitted_sheets if not sheet.active), submitted_sheets[0] if submitted_sheets else sheet_group[0])
-        group_sheet_ids = [group_sheet.id for group_sheet in sheet_group]
-        complete_sheets = sheetsubs.filter(sheet_id__in=group_sheet_ids, status='DONE')
-        pend_sheets = sheetsubs.filter(sheet_id__in=group_sheet_ids, status='WAIT')
+        # get the active sheet in the group, to show the newest title
+        title_sheet = next(sheet for sheet in sheet_group if sheet.active)
+        sheet_ids_in_group = [sheet.id for sheet in sheet_group]
+        complete_sheets = sheetsubs.filter(sheet_id__in=sheet_ids_in_group, status='DONE')
+        pend_sheets = sheetsubs.filter(sheet_id__in=sheet_ids_in_group, status='WAIT')
         if complete_sheets and not pend_sheets:
             status = 'complete'
         elif pend_sheets:
@@ -1593,7 +1614,7 @@ def view_submission_progress(request, form_slug, formsubmit_slug):
             if status != 'complete':
                 continue
             
-        sheet_progress.append({'sheet': sheet, 
+        sheet_progress.append({'sheet': title_sheet, 
                                'status': status,
                                'complete_sheets': complete_sheets, 
                                'pend_sheets': pend_sheets})
@@ -1605,6 +1626,7 @@ def view_submission_progress(request, form_slug, formsubmit_slug):
             'formsubmit_slug': formsubmit_slug,
             'complete': complete,
             'disabled': False,
+            'nonsfu': nonsfu,
             }
     return render(request, 'onlineforms/admin/view_progress.html', context)
 
