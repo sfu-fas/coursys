@@ -396,8 +396,8 @@ class SearchCompletedForm(forms.Form):
 
 class ProgressForm(forms.ModelForm):
     progress_bar = forms.ChoiceField(required=True,initial='False',label='Should users be able to view the progress of their submitted form?', choices=(("True", "Enabled"), ("False", "Disabled")), widget=forms.RadioSelect,)
-    progressinfo = forms.CharField(required=False, label='Enter any additional information for users viewing form submissions progress.', help_text='This text will display below the tracker', widget=forms.Textarea(attrs={'rows': '3', 'cols': '70'}))
-    sheets = forms.ModelMultipleChoiceField(queryset=Sheet.objects.none(), required=False, label='Which subsquent sheets should appear in the progress bar?', help_text='The initial sheet is required.', widget=forms.CheckboxSelectMultiple)
+    progressinfo = forms.CharField(required=False, label='Enter any additional information for users viewing form submission progress.', help_text='This text will display below the tracker', widget=forms.Textarea(attrs={'rows': '3', 'cols': '70'}))
+    sheets = forms.ModelMultipleChoiceField(queryset=Sheet.objects.none(), required=False, label='Which subsequent sheets should appear in the progress bar?', help_text='The initial sheet is required.', widget=forms.CheckboxSelectMultiple)
 
     class Meta:
         model = Form

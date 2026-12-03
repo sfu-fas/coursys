@@ -2118,7 +2118,7 @@ def _sheet_submission(request, form_slug, formsubmit_slug=None, sheet_slug=None,
                                         break
                                 
                             sheet_submission.emailsubmission_to_filler(form_submission, sheet_submission.filler.getFormFiller().email(), filled_sheets, subjectsuffix)
-                        message = 'You have succesfully completed sheet %s of form %s. ' % (sheet.title, owner_form.title)
+                        message = 'You have successfully completed sheet %s of form %s. ' % (sheet.title, owner_form.title)
                         if sheet_submission.requires_progress_bar_info():
                             message = message + 'View progress here: %s' % (settings.BASE_ABS_URL + form_submission.get_progress_bar_url())
                         messages.success(request, message)
