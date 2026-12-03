@@ -417,6 +417,12 @@ class ProgressForm(forms.ModelForm):
         value = self.cleaned_data.get('progress_bar')
         return value == 'True'
 
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get('progress_bar') and not cleaned_data.get('sheets'):
+            self.add_error('sheets', 'Please select at least one subsequent sheet when progress tracking is enabled.')
+        return cleaned_data
+
     def save(self, *args, **kwargs):
         self.instance.set_progressinfo(self.cleaned_data['progressinfo'])
         self.instance.save()
