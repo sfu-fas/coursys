@@ -4,7 +4,8 @@ from django.test import TestCase
 
 from django.urls import reverse
 from coredata.models import Person, Unit
-from advisornotes.models import NonStudent, AdvisorNote, AdvisorVisit, AdvisorVisitSurvey, Role
+from advisornotes.models import NonStudent, AdvisorNote, AdvisorVisit, AdvisorVisitSurvey
+from coredata.models import Role
 from courselib.testing import basic_page_tests, Client, freshen_roles
 
 
