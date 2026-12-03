@@ -18,7 +18,7 @@
 
 {% block content %}
 <p>When enabled, logged-in users who submit the initial sheet receive a link to track subsequent sheets. The progress tracker shows who each sheet is assigned to, and once a sheet is completed, shows who completed it and when.</p>
-<p>Please ensure that you mark form submissions as complete once all sheets are finished to ensure the user sees an accurate status. Once the form as been marked as complete, the progress tracker is available to users until 30 days after the last completed sheet.</p>
+<p>Please ensure that you mark form submissions as complete once all sheets are finished to ensure the user sees an accurate status. Once the form has been marked as complete, the progress tracker is available to users until 30 days after the last completed sheet.</p>
 {% if subsequent_sheets %}
     <div class="form_container" id="edit_progress">
         <form method="post" enctype="multipart/form-data">{% csrf_token %}

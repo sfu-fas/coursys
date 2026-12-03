@@ -407,7 +407,7 @@ class ProgressForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if self.instance and self.instance.pk:
             qs = Sheet.objects.filter(form=self.instance, active=True, is_initial=False).order_by('order')
-            self.fields['sheets'].queryset = qs          
+            self.fields['sheets'].queryset = qs
             self.fields['sheets'].label_from_instance = lambda s: s.title
             self.initial['sheets'] = list(qs.filter(progress_bar=True).values_list('id', flat=True))
             self.initial['progressinfo'] = self.instance.progressinfo()
@@ -417,7 +417,7 @@ class ProgressForm(forms.ModelForm):
         value = self.cleaned_data.get('progress_bar')
         return value == 'True'
 
-    def save(self, *args, **kwargs):        
+    def save(self, *args, **kwargs):
         self.instance.set_progressinfo(self.cleaned_data['progressinfo'])
         self.instance.save()
 

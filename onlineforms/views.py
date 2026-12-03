@@ -4,7 +4,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.db.models import Max
 from django.forms.fields import FileField
 from django.shortcuts import render, get_object_or_404
-from django.http import HttpResponseRedirect, HttpResponse, Http404
+from django.http import HttpResponseRedirect, HttpResponse, HttpRequest, Http404
 from django.urls import reverse
 import django.db.transaction
 from django.db.models import Q, Count
@@ -738,9 +738,9 @@ def view_form(request, form_slug):
                             related_object=form)
                 l.save()
                 # if only the initial sheet remains, disable progress bar
-                initial_sheet_only = Sheet.objects.filter(form=form, active=True, is_initial=False).count() == 0 
+                initial_sheet_only = Sheet.objects.filter(form=form, active=True, is_initial=False).count() == 0
                 if initial_sheet_only and form.progress_bar:
-                    form.progress_bar = False 
+                    form.progress_bar = False
                     form.save()
                     messages.warning(request, 'Form progress was automatically disabled, as only the initial sheet remains.')
                     l = LogEntry(userid=request.user.username,
@@ -792,7 +792,7 @@ def edit_form(request, form_slug):
         return render(request, 'onlineforms/edit_form.html', context)
 
 @requires_form_admin_by_slug()
-def edit_progress(request, form_slug):
+def edit_progress(request: HttpRequest, form_slug: str) -> HttpResponse:
     # can access if in owning formgroup
     owner_form = get_object_or_404(Form, slug=form_slug, owner__in=request.formgroups)
     subsequent_sheets = Sheet.objects.filter(form=owner_form, active=True, is_initial=False).count() > 0
@@ -1542,12 +1542,11 @@ def view_submission(request, form_slug, formsubmit_slug):
         return render(request, 'onlineforms/admin/view_partial_form.html', context)
 
 @login_required
-def view_submission_progress(request, form_slug, formsubmit_slug):
-    
+def view_submission_progress(request: HttpRequest, form_slug: str, formsubmit_slug: str) -> HttpResponse:
     # can access if in owning formgroup
     formgroups = FormGroup.objects.filter(members__userid=request.user.username)
     form_submissions = FormSubmission.objects.filter(form__slug=form_slug, slug=formsubmit_slug, owner__in=formgroups)
-    
+
     is_initiator = False
     if not form_submissions:
         user = get_object_or_404(Person, userid=request.user.username)
@@ -1555,7 +1554,7 @@ def view_submission_progress(request, form_slug, formsubmit_slug):
 
     if not is_initiator and not form_submissions:
         raise Http404
-    
+
     form_submission = get_object_or_404(FormSubmission, form__slug=form_slug, slug=formsubmit_slug)
     form = form_submission.form
     complete = (form_submission.status == 'DONE')
@@ -1613,10 +1612,10 @@ def view_submission_progress(request, form_slug, formsubmit_slug):
         if complete:
             if status != 'complete':
                 continue
-            
-        sheet_progress.append({'sheet': title_sheet, 
+
+        sheet_progress.append({'sheet': title_sheet,
                                'status': status,
-                               'complete_sheets': complete_sheets, 
+                               'complete_sheets': complete_sheets,
                                'pend_sheets': pend_sheets})
     context = {
             'form': form,

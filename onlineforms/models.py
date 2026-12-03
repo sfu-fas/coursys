@@ -905,7 +905,7 @@ class FormSubmission(models.Model):
 
     def get_absolute_url(self):
         return reverse('onlineforms:view_submission', kwargs={'form_slug': self.form.slug,'formsubmit_slug': self.slug})
-    
+
     def get_progress_bar_url(self):
         return reverse('onlineforms:view_submission_progress', kwargs={'form_slug': self.form.slug,'formsubmit_slug': self.slug})
 
@@ -1240,8 +1240,7 @@ class SheetSubmission(models.Model):
         subject = 'Copy of %s (%s) Submission %s ' % (formsub.form.title, self.sheet.title, subjectsuffix)
         plaintext = get_template('onlineforms/emails/notify_submission_copy.txt')
         html = get_template('onlineforms/emails/notify_submission_copy.html')
-        progress_bar_url = settings.BASE_ABS_URL + formsub.get_progress_bar_url()
-        context = {'form_submission': formsub, 'filled_sheets': filled_sheets,'sheet_submission': self, 'progress_bar_url': progress_bar_url}
+        context = {'form_submission': formsub, 'filled_sheets': filled_sheets,'sheet_submission': self}
         msg = EmailMultiAlternatives(subject=subject, body=plaintext.render(context),
                                      from_email=settings.DEFAULT_FROM_EMAIL, to=[recipient],
                                      headers={'X-coursys-topic': 'onlineforms'})
