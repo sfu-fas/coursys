@@ -45,6 +45,7 @@ VISA_STATUSES = ( # as taken from SIMS ps_visa_permit_tbl
 ROLE_CHOICES = (
         ('ADVS', 'Advisor'),
         ('ADVM', 'Advisor Manager'),
+        ('ADCC', 'Advisor CC'),
         ('FAC', 'Faculty Member'),
         ('SESS', 'Sessional Instructor'),
         ('COOP', 'Co-op Staff'),
@@ -78,7 +79,7 @@ ROLE_CHOICES = (
         )
 ROLES = dict(ROLE_CHOICES)
 # roles departmental admins ('ADMN') are allowed to assign within their unit
-UNIT_ROLES = ['ADVS', 'ADVM', 'TAAD', 'GRAD', 'FUND', 'FDRE', 'FDMA', 'FDCC', 'GRPD', 'PDOC', 'PDMA',
+UNIT_ROLES = ['ADVS', 'ADVM', 'ADCC', 'TAAD', 'GRAD', 'FUND', 'FDRE', 'FDMA', 'FDCC', 'GRPD', 'PDOC', 'PDMA',
               'SESS', 'COOP', 'INST', 'SUPV', 'OUTR', 'INV', 'FACR', 'FACA', 'RELA', 'SPAC', 'FORM']
 # roles that give access to SIMS data
 SIMS_ROLES = ['ADVS', 'ADMV', 'DISC', 'DICC', 'FUND', 'GRAD', 'GRPD', 'FDRE', 'FDMA', 'PDMA']
@@ -90,6 +91,7 @@ DISC_ROLES = ['DISC', 'DICC']
 ROLE_DESCR = {
         'ADVS': 'Has access to the advisor notes.',
         'ADVM': 'Can manage advisor visit categories.',
+        'ADCC': 'Gets emailed advising surveys with student feedback that may require attention.',
         'DISC': 'Can manage academic discipline cases in the unit: should include your Academic Integrity Coordinator.',
         'DICC': 'Will be copied on all discipline case letters in the unit: include whoever files your discipline cases.',
         'TAAD': 'Can administer TA job postings and appointments.',
