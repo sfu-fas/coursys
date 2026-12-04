@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Taking Attendance{% endblock %}
+{% block h1 %}Taking Attendance{% endblock %}
+
+{% block subbreadcrumbs %}<li><a href="{% url "docs:list_docs" %}">Docs</a></li><li>Attendance</li>{% endblock %}
+
+{% block actions %}
+{% endblock %}
+
+{% block content %}
+
+<h2 id="setup">Setup and Configuration</h2>
+
+<p>In each course, instructors can turn on attendance-taking features. On your course main page &rarr; &ldquo;Edit Course Setup&rdquo; &rarr; check &ldquo;Attendance&rdquo;.</p>
+<p>If you would like to have activities that are marked on the basis of attendance (e.g. &ldquo;Week 3 participation&rdquo; or something), you can create that as a numeric graded activity.
+If you check &ldquo;Link to attendance taking&rdquo; then students marked present will automatically be given full marks on the activity.</p>
+<p>If you <strong>don't</strong> check &ldquo;Link to attendance taking&rdquo; for an activity, then attendance will simply be recorded (and can be exported or calculated with, as described below).</p>
+
+
+<h2 id="taking">Taking Attendance</h2>
+
+<p>Once the features are turned on, on each activity page, there will be a &ldquo;Take Attendance&rdquo; menu item.
+That page is a simple class list where students can be marked Present or Absent.</p>
+<p>The attendance page is deliberately light-weight and mobile-friendly. Instructors or TAs should be able to sort/search the table for a student and update their status quickly on a laptop or phone. All changes are automatically saved.</p>
+
+
+<h2 id="using">Using Attendance Results</h2>
+
+<p>There are several ways you can use the results of taking attendance in the system&hellip;</p>
+<p>If you have selected &ldquo;Link to attendance taking&rdquo; for an activity, the grades for that activity will be filled in automatically as attendance is filled in.</p>
+<p>On the course page, there will be a &ldquo;Display Attendance&rdquo; link where you can see a table of attendance in all activities.</p>
+<p>On the &ldquo;Display Attendance&rdquo; page, there is a link &ldquo;Export Attendance&rdquo; that will export the same data as a CSV file.</p>
+<p>If you use a Calculated Numeric Activity to calculate marks, you can insert these into your formula:</p>
+<ul class="bulleted">
+    <li>For a specific activity, &ldquo;<code>[A1.attendance]</code>&rdquo; to get the attendance value (either 0 or 1);</li>
+    <li>&ldquo;<code>[[attendancetotal]]</code>&rdquo; to get the total number of activities where the student is marked present.</li>
+</ul>
+
+{% endblock %}

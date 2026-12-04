@@ -1,0 +1,60 @@
+{% extends "base-wide.html" %}
+{% load static %}
+{% load compress %}
+
+{% block headextra %}
+<script nonce="{{ CSP_NONCE }}">
+$(document).ready(function() {
+	oTable = $('#student_grades').dataTable({
+	    "bJQueryUI": true,
+	    "bPaginate": false,
+	    "aaSorting": [[0, "asc"], [1, "asc"]],
+	    "aoColumns": [
+		    null,
+		    null,
+		    null,
+		    null,
+		    {% for a in activities %}
+		    null,
+		    {% endfor %}
+            { sType: "numeric" },
+		]
+	});
+});
+</script>
+{% endblock %}
+
+{% block title %}{{ offering.name }} Attendance{% endblock %}
+{% block h1 %}{{ offering.name }} Attendance{% endblock %}
+{% block subbreadcrumbs %}<li><a href="{% url "offering:course_info" course_slug=offering.slug %}">{{ offering.name }}</a></li><li>Attendance</li>{% endblock %}
+
+{% block actions %}
+<div id="actions">
+<h2 class="heading">Actions</h2>
+<ul>
+<li><a href="{% url "offering:export_attendance" course_slug=offering.slug %}">Export Attendance</a></li>
+</ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="bigdatatable">
+<table id="student_grades" class="display">
+    <thead><tr><th scope="col">Last Name</th><th scope="col">First Name</th><th class="userid" scope="col">Userid</th><th class="userid" scope="col">Stu #</th>
+    {% for a in activities %}<th scope="col">{{ a.short_name }}</th>{% endfor %}
+    <th class="userid" scope="col">Total</th></tr></thead>
+    <tbody>
+    {% for s, attended in student_data %}
+        <tr>
+            <td scope="row">{{ s.person.last_name }}</td><td scope="row">{{ s.person.first_name }}</td>
+            <td class="userid">{{ s.person.userid }}</td><td><a href="{{s.get_absolute_url}}">{{s.person.emplid}}</a></td>
+            {% for a in activities %}
+		    <td>{% if a.id in attended %}Y{% endif %}</td>
+		    {% endfor %}
+            <td class="num">{{ attended|length }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

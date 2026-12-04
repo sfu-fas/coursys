@@ -1,13 +1,16 @@
+import csv
+import itertools
 import json
+from typing import Dict, Iterable, List, Set, Tuple
 
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.template import loader
 
 from attendance.models import Attendance
-from coredata.models import CourseOffering, Member
+from coredata.models import CourseOffering, Member, Person
 from courselib.auth import requires_course_staff_by_slug
-from grades.models import Activity
+from grades.models import Activity, NumericActivity
 
 
 @requires_course_staff_by_slug
@@ -44,7 +47,7 @@ def take(request: HttpRequest, course_slug: str, activity_slug: str) -> HttpResp
 
 
 @requires_course_staff_by_slug
-def set(
+def set_att(
     request: HttpRequest, course_slug: str, activity_slug: str, userid: str
 ) -> HttpResponse:
     offering = get_object_or_404(CourseOffering, slug=course_slug)
@@ -122,3 +125,60 @@ def refresh(request: HttpRequest, course_slug: str, activity_slug: str) -> HttpR
     }
 
     return JsonResponse(htmx_data)
+
+
+def _full_attendance_data(offering: CourseOffering):
+    activities = NumericActivity.objects.filter(offering=offering, deleted=False)
+    students = Member.objects.filter(offering=offering, role="STUD").select_related(
+        "person"
+    )
+    attendances = Attendance.objects.filter(
+        activity__offering=offering, status="YES"
+    ).select_related("student", "activity")
+
+    attendance_dict: Dict[Member, Set[int]] = {
+        student: {a.activity_id for a in atts}
+        for student, atts in itertools.groupby(attendances, key=lambda a: a.student)
+    }
+    student_data: List[Tuple[Member, Set[int]]] = [
+        (s, attendance_dict.get(s, set())) for s in students
+    ]
+    return activities, student_data
+
+
+@requires_course_staff_by_slug
+def display_attendance(request: HttpRequest, course_slug: str) -> HttpResponse:
+    offering = get_object_or_404(CourseOffering, slug=course_slug)
+    activities, student_data = _full_attendance_data(offering)
+
+    context = {
+        "offering": offering,
+        "activities": activities,
+        "student_data": student_data,
+    }
+    return render(request, "attendance/display_attendance.html", context)
+
+
+@requires_course_staff_by_slug
+def export_attendance(request: HttpRequest, course_slug: str) -> HttpResponse:
+    offering = get_object_or_404(CourseOffering, slug=course_slug)
+    activities, student_data = _full_attendance_data(offering)
+
+    response = HttpResponse(content_type='text/csv;charset=utf-8')
+    response['Content-Disposition'] = 'inline; filename="%s-attendance.csv"' % (course_slug)
+    writer = csv.writer(response)
+    row = ['Last name', 'First name', Person.userid_header(), Person.emplid_header()]
+    row.extend([a.short_name for a in activities])
+    row.append('Total')
+    writer.writerow(row)
+
+    for student, attended in student_data:
+        row = [student.person.last_name, student.person.first_name, student.person.userid, student.person.emplid]
+        row.extend([
+            'Y' if a.id in attended else ''
+            for a in activities
+        ])
+        row.append(len(attended))
+        writer.writerow(row)
+    
+    return response
