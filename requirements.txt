@@ -1,4 +1,4 @@
-django==5.2.18
+django==5.2.20
 
 Creoleparser==0.7.5
 Genshi==0.7.11
