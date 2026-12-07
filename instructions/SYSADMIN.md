@@ -126,8 +126,8 @@ It's also possible to build the containers before actually trying to deploy them
 ```shell
 make 503
 make pull
-make migrate-safe  # takes database snapshots before and after migration
 make build
+make migrate-safe  # takes database snapshots before and after migration
 docker compose manage check_things
 make new-code
 make rm503
