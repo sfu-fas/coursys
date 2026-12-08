@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load form_display %}
+{% load static %}
+
+{% block title %}Add Survey Follow-Up ({{ survey.visit.get_full_name }}){% endblock %}
+{% block h1 %}Add Survey Follow-Up ({{ survey.visit.get_full_name }}){% endblock %}
+
+{% block headextra %}
+{% include 'pages/markup_edit_head.html' %}
+<link rel="stylesheet" href="{% static 'style/advisornotes.css' %}" />
+{% endblock %}
+
+{% block subbreadcrumbs %}
+<li><a href="{% url 'advising:advising' %}">Advising</a></li>
+<li><a href="{% url 'advising:view_all_surveys' %}">Surveys</a></li>
+<li><a href="{% url 'advising:view_survey' key=survey.key %}">Survey</a></li>
+<li>Add Follow-Up</li>
+{% endblock %}
+
+{% block content %}
+<div class="form_container">
+    <form action="{% url 'advising:add_survey_followup' key=survey.key %}" enctype="multipart/form-data" method="post" class="close-warn">
+        {% csrf_token %}
+            {{ form|as_dl }}
+            <p><input type="submit" class="submit" value="New Follow-Up" /></p>
+    </form>
+</div>
+{% endblock %}

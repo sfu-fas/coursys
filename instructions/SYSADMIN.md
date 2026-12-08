@@ -124,10 +124,10 @@ If you're worried, it may be worth putting the server into "503 unavailable" mod
 It's also possible to build the containers before actually trying to deploy them.
 
 ```shell
-make 503
 make pull
+make build  # or possibly 'make build-code-containers' for only the containers with Django code
+make 503
 make migrate-safe  # takes database snapshots before and after migration
-make build
 docker compose manage check_things
 make new-code
 make rm503
