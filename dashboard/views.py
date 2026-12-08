@@ -392,6 +392,11 @@ def _calendar_event_data(user, start, end, local_tz, dt_string, colour=False,
     """
     Data needed to render either calendar AJAX or iCalendar.  Yields series of event dictionaries.
     """
+    if start.tzinfo is None:
+        start = local_tz.localize(start)
+    if end.tzinfo is None:
+        end = local_tz.localize(end)
+
     memberships = Member.objects.filter(person=user, offering__graded=True).exclude(role="DROP").exclude(role="APPR")\
         .exclude(offering__component="CAN").filter(offering__semester__start__lte=end,
                                                    offering__semester__end__gte=start-datetime.timedelta(days=30))
