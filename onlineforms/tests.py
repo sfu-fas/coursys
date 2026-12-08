@@ -322,7 +322,7 @@ class ViewTestCase(TestCase):
         self.run_basic_page_tests(views, args)
 
     def test_form_pages(self):
-        views = ['view_form', 'edit_form', 'preview_form', 'new_sheet', 'sheet_submission_initial']
+        views = ['view_form', 'edit_form', 'preview_form', 'new_sheet', 'sheet_submission_initial', 'edit_progress']
         args = {'form_slug': self.slug_data["form_slug"]}
         self.run_basic_page_tests(views, args)
 
@@ -339,9 +339,18 @@ class ViewTestCase(TestCase):
         self.run_basic_page_tests(views, args)
 
     def test_form_submission_pages(self):
-        views = ['view_submission', 'update_submission_notes']
+        views = ['view_submission', 'view_submission_progress', 'update_submission_notes']
         args = {'form_slug': self.slug_data["form_slug"], 'formsubmit_slug': self.slug_data["formsubmit_slug"]}
         self.run_basic_page_tests(views, args)
+
+    def test_submission_progress_page(self):
+        form = Form.objects.get(slug=self.slug_data["form_slug"])
+        form.progress_bar = True
+        form.save()
+
+        args = {'form_slug': self.slug_data["form_slug"],
+                'formsubmit_slug': self.slug_data["formsubmit_slug"]}
+        self.run_basic_page_tests(['view_submission_progress'], args)
 
     def test_secret_url_pages(self):
         views = ['sheet_submission_via_url']
