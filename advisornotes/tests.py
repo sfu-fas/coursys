@@ -5,6 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 from coredata.models import Person, Unit
 from advisornotes.models import NonStudent, AdvisorNote, AdvisorVisit, AdvisorVisitSurvey
+from coredata.models import Role
 from courselib.testing import basic_page_tests, Client, freshen_roles
 
 
@@ -185,5 +186,15 @@ class AdvisorNotestest(TestCase):
 
         # advisor can view survey results
         url = reverse('advising:view_survey', kwargs={'key': survey.key})
+        response = basic_page_tests(self, client, url)
+        self.assertEqual(response.status_code, 200)
+
+        # advisor manager can view survey followup form
+        r = Role(person=adv, role='ADVM', unit=unit, expiry=(datetime.date.today() + datetime.timedelta(days=5)))
+        r.save()
+
+        self.assertFalse(survey.has_followup)
+
+        url = reverse('advising:add_survey_followup', kwargs={'key': survey.key})
         response = basic_page_tests(self, client, url)
         self.assertEqual(response.status_code, 200)

@@ -14,6 +14,18 @@
 <li>Survey</li>
 {% endblock %}
 
+
+{% block actions %}
+<div id="actions">
+    <h2>Actions</h2>
+    <ul>
+        {% if advisor_admin and survey.visit %}
+        <li><a href="{% url "advising:add_survey_followup" key=survey.key %}">New Follow-Up</a></li>
+        {% endif %}
+    </ul>
+</div>
+{% endblock %}
+
 {% block content %}
 {% if survey.visit %}
 <table class="info">
@@ -72,4 +84,34 @@
     {% if next_survey %}<a class="btn" href="{% url "advising:view_survey" key=next_survey.key %}">Next Survey</a>{% endif %}
 </div>
 {% endif %}
+
+{% if advisor_admin and survey.visit %}
+<h1>Follow-Ups</h1>
+    {% for followup in followups %}
+        <div>
+            <h2 class="note">
+                {{ followup.created_at }} by {{ followup.created_by.name_pref }}
+            </h2>
+            <div class="note-box">
+                <div class="note-content">{{ followup.html_content }}</div>
+
+                {% if followup.file_attachment %}
+                <p>
+                <a href="{% url 'advising:download_survey_followup_file' followup_id=followup.id %}"><i class="fa fa-download"></i> {{ followup.attachment_filename }}</a>
+                ({{ followup.file_attachment.size|filesizeformat }})
+                </p>
+                {% endif %}
+                <form method="post" class="subtle" action="{% url 'advising:hide_survey_followup' followup_id=followup.id %}">
+                    {% csrf_token %}
+                    <button type='submit' style="display: block; margin-left: auto;" class='btn confirm-submit' title="Remove Follow-Up" data-submit-action="remove this follow-up">
+                        <i class='fa fa-trash-o'></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    {% empty %}
+    No follow-ups recorded.
+    {% endfor %}
+{% endif %}
+
 {% endblock %}

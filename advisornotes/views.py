@@ -1,9 +1,9 @@
 from advisornotes.forms import StudentSearchForm, NoteSearchForm, NonStudentForm, AnnouncementForm, \
     MergeStudentForm, ArtifactNoteForm, ArtifactForm, AdvisorNoteForm, AdvisorVisitFormInitial, \
     EditArtifactNoteForm, CourseSearchForm, OfferingSearchForm, ArtifactSearchForm, AdvisorVisitCategoryForm, \
-    AdvisorVisitFormSubsequent, StudentSurveyForm
+    AdvisorVisitFormSubsequent, StudentSurveyForm, AdvisorVisitSurveyFollowUpForm
 from advisornotes.models import AdvisorNote, Announcement, NonStudent, Artifact, ArtifactNote, AdvisorVisit, AdvisorVisitCategory, \
-    ADVISOR_VISIT_VERSION, AdvisorVisitSurvey, SURVEY_EXPIRY_DAYS
+    ADVISOR_VISIT_VERSION, AdvisorVisitSurvey, SURVEY_EXPIRY_DAYS, AdvisorVisitSurveyFollowUp
 from coredata.models import Person, Course, CourseOffering, Semester, Unit, Role
 from coredata.queries import find_person, add_person, more_personal_info, more_course_info, course_data, transfer_data,\
     SIMSProblem, classes_data
@@ -16,7 +16,7 @@ from django.core.exceptions import ValidationError
 from django.core.mail.message import EmailMultiAlternatives
 from django.urls import reverse
 from django.db import transaction
-from django.http import HttpResponse, HttpRequest
+from django.http import Http404, HttpResponse, HttpRequest
 from django.shortcuts import render, get_object_or_404
 from django.views.decorators.http import require_POST
 from django.utils.safestring import mark_safe
@@ -371,11 +371,11 @@ def _email_manager_survey_alert(survey: AdvisorVisitSurvey):
     visit = survey.visit
     unit = visit.unit
     parent = unit.parent
-    # find any advisor manager roles for the unit or its parent
-    advisor_manager_roles = Role.objects_fresh.filter(unit__in=[unit, parent], role='ADVM')
-    if advisor_manager_roles:
+    # find any advisor cc roles for the unit or its parent
+    advisor_cc_roles = Role.objects_fresh.filter(unit__in=[unit, parent], role='ADCC')
+    if advisor_cc_roles:
         people = []
-        for role in advisor_manager_roles:
+        for role in advisor_cc_roles:
             people.append(role.person)
         people = list(set(people))
         to = []
@@ -469,9 +469,9 @@ def download_all_surveys(request) -> HttpResponse:
     response['Content-Disposition'] = 'inline; filename="%s-advising-surveys.csv"' % datetime.datetime.now().strftime('%Y%m%d')
     writer = csv.writer(response)
 
-    writer.writerow(['Student', 'Student Email', 'Programs', 'Advisor', 'Mode', 'Campus', 'Appointment Began', 'Appointment Ended', 'Survey Sent At', 'Survey Completed At', 'Duration', 'Enough Time?', 'Overall', 'Reason', 'Questions Answered', 'Supported?', 'Advisor...', 'Questions Unanswered', 'Other Comments'])
+    writer.writerow(['Student', 'Student Email', 'Programs', 'Advisor', 'Mode', 'Campus', 'Appointment Began', 'Appointment Ended', 'Survey Sent At', 'Survey Completed At', 'Duration', 'Enough Time?', 'Overall', 'Reason', 'Questions Answered', 'Supported?', 'Advisor...', 'Questions Unanswered', 'Other Comments', 'Has Follow Up'])
     for s in surveys:
-        writer.writerow([s.visit.get_full_name(), s.visit.get_email(), s.visit.programs, s.visit.advisor.sortname_pref_only(), s.visit.get_mode_display(), s.visit.get_campus_display(), s.visit.created_at.strftime("%Y/%m/%d %H:%M"), s.visit.end_time.strftime("%Y/%m/%d %H:%M"), s.created_at.strftime("%Y/%m/%d %H:%M"), s.completed_at.strftime("%Y/%m/%d %H:%M"), s.visit.get_duration(), s.get_time_display(), s.get_overall_display(), ",".join(s.reason_display()), s.get_questions_answered_display(), s.get_support_display(), ",".join(s.advisor_review_display()), s.questions_unanswered_display(), s.comments])
+        writer.writerow([s.visit.get_full_name(), s.visit.get_email(), s.visit.programs, s.visit.advisor.sortname_pref_only(), s.visit.get_mode_display(), s.visit.get_campus_display(), s.visit.created_at.strftime("%Y/%m/%d %H:%M"), s.visit.end_time.strftime("%Y/%m/%d %H:%M"), s.created_at.strftime("%Y/%m/%d %H:%M"), s.completed_at.strftime("%Y/%m/%d %H:%M"), s.visit.get_duration(), s.get_time_display(), s.get_overall_display(), ",".join(s.reason_display()), s.get_questions_answered_display(), s.get_support_display(), ",".join(s.advisor_review_display()), s.questions_unanswered_display(), s.comments, s.has_followup])
 
     return response
 
@@ -494,7 +494,8 @@ def view_survey(request: HttpRequest, key: uuid) -> HttpResponse:
     else:
         survey = get_object_or_404(AdvisorVisitSurvey, key=key, visit__unit__in=request.units, visit__advisor=advisor)
         next_survey = AdvisorVisitSurvey.objects.filter(visit__unit__in=request.units, visit__advisor=advisor, created_at__lt=survey.created_at).exclude(completed_at__isnull=True).order_by("-created_at").first()
-    return render(request, 'advisornotes/view_survey.html', {'survey': survey, 'next_survey': next_survey})
+    followups = survey.followups.filter(hidden=False) if advisor_admin else []
+    return render(request, 'advisornotes/view_survey.html', {'survey': survey, 'next_survey': next_survey, 'advisor_admin': advisor_admin, 'followups': followups})
 
 @requires_role('ADVM')
 def delete_survey(request: HttpRequest, key: uuid) -> HttpResponse:
@@ -506,6 +507,50 @@ def delete_survey(request: HttpRequest, key: uuid) -> HttpResponse:
     survey.delete()
     messages.add_message(request, messages.SUCCESS, 'Survey deleted.')
     return HttpResponseRedirect(reverse('advisornotes:view_all_surveys'))
+
+@requires_role('ADVM')
+@transaction.atomic
+def add_survey_followup(request: HttpRequest, key: uuid) -> HttpResponse:
+    advisor = get_object_or_404(Person, userid=request.user.username)
+    survey = get_object_or_404(AdvisorVisitSurvey, key=key, visit__isnull=False, visit__unit__in=Unit.sub_units(request.units))
+    if request.method == 'POST':
+        form = AdvisorVisitSurveyFollowUpForm(data=request.POST, files=request.FILES)
+        if form.is_valid():
+            followup = form.save(commit=False)
+            followup.survey = survey
+            followup.created_by = advisor
+            uploaded_file = request.FILES.get('file_attachment')
+            if uploaded_file is not None:
+                followup.file_mediatype = uploaded_file.content_type
+            followup.save()
+            l = LogEntry(userid=request.user.username,
+                        description=("added follow-up to survey %s") % (survey),
+                        related_object=followup)
+            l.save()
+            messages.success(request, 'Follow-up added to survey results.')
+            return HttpResponseRedirect(reverse('advising:view_survey', kwargs={'key': survey.key}))
+    else:
+        form = AdvisorVisitSurveyFollowUpForm()
+
+    return render(request, 'advisornotes/new_survey_followup.html', {'form': form,'survey': survey})
+
+@requires_role('ADVM')
+def download_survey_followup_file(request: HttpRequest, followup_id: int) -> HttpResponse:
+    followup = get_object_or_404(AdvisorVisitSurveyFollowUp, pk=followup_id, hidden=False, survey__visit__isnull=False, survey__visit__unit__in=Unit.sub_units(request.units),)
+    if not followup.file_attachment:
+        raise Http404
+    followup.file_attachment.open()
+    resp = HttpResponse(followup.file_attachment, content_type=followup.file_mediatype)
+    resp['Content-Disposition'] = 'inline; filename="' + followup.attachment_filename() + '"'
+    return resp
+
+@requires_role('ADVM')
+@require_POST
+def hide_survey_followup(request: HttpRequest, followup_id: int) -> HttpResponse:
+    followup = get_object_or_404(AdvisorVisitSurveyFollowUp, pk=followup_id, hidden=False, survey__visit__isnull=False, survey__visit__unit__in=Unit.sub_units(request.units))
+    followup.hidden = True
+    followup.save()
+    return HttpResponseRedirect(reverse('advising:view_survey', kwargs={'key': followup.survey.key}))
 
 @requires_role(['ADVS', 'ADVM'])
 @transaction.atomic

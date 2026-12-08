@@ -1,6 +1,6 @@
 from typing import Iterable
 
-from advisornotes.models import AdvisorNote, Announcement, NonStudent, ArtifactNote, Artifact, AdvisorVisit, AdvisorVisitCategory, AdvisorVisitSurvey, \
+from advisornotes.models import AdvisorNote, Announcement, NonStudent, ArtifactNote, Artifact, AdvisorVisit, AdvisorVisitCategory, AdvisorVisitSurvey, AdvisorVisitSurveyFollowUp, \
 SURVEY_TIME_CHOICES, SURVEY_OVERALL_CHOICES, SURVEY_REASON_CHOICES, SURVEY_QUESTIONS_ANSWERED_CHOICES, SURVEY_SUPPORT_CHOICES, SURVEY_ADVISOR_REVIEW_CHOICES, SURVEY_QUESTIONS_UNANSWERED_CHOICES
 from coredata.models import Person, Unit
 from coredata.forms import OfferingField, CourseField
@@ -378,3 +378,11 @@ class StudentSurveyForm(ModelForm):
             setattr(self.instance, 'other_advisor_review', '')
         if reason and "OT" not in reason.split(","):
             setattr(self.instance, 'other_reason', '')
+
+
+class AdvisorVisitSurveyFollowUpForm(MarkupContentMixin(field_name='content'),forms.ModelForm):
+    content = MarkupContentField(label='Content', default_markup='plain', allow_math=False, restricted=False, with_wysiwyg=True)
+
+    class Meta:
+        model = AdvisorVisitSurveyFollowUp
+        fields = ('content', 'file_attachment')
