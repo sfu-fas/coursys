@@ -1,11 +1,12 @@
 import csv
 import itertools
 import json
-from typing import Dict, Iterable, List, Set, Tuple
+from typing import Dict, List, Set, Tuple
 
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.template import loader
+from django.views.decorators.http import require_POST
 
 from attendance.models import Attendance
 from coredata.models import CourseOffering, Member, Person
@@ -16,6 +17,8 @@ from grades.models import Activity, NumericActivity
 @requires_course_staff_by_slug
 def take(request: HttpRequest, course_slug: str, activity_slug: str) -> HttpResponse:
     offering = get_object_or_404(CourseOffering, slug=course_slug)
+    if not offering.attendance():
+        raise Http404()
     activity = get_object_or_404(
         Activity, offering=offering, slug=activity_slug, deleted=False
     )
@@ -47,10 +50,13 @@ def take(request: HttpRequest, course_slug: str, activity_slug: str) -> HttpResp
 
 
 @requires_course_staff_by_slug
+@require_POST
 def set_att(
     request: HttpRequest, course_slug: str, activity_slug: str, userid: str
 ) -> HttpResponse:
     offering = get_object_or_404(CourseOffering, slug=course_slug)
+    if not offering.attendance():
+        raise Http404()
     activity = get_object_or_404(
         Activity, offering=offering, slug=activity_slug, deleted=False
     )
@@ -89,6 +95,8 @@ def set_att(
 @requires_course_staff_by_slug
 def refresh(request: HttpRequest, course_slug: str, activity_slug: str) -> HttpResponse:
     offering = get_object_or_404(CourseOffering, slug=course_slug)
+    if not offering.attendance():
+        raise Http404()
     activity = get_object_or_404(
         Activity, offering=offering, slug=activity_slug, deleted=False
     )
@@ -149,6 +157,8 @@ def _full_attendance_data(offering: CourseOffering):
 @requires_course_staff_by_slug
 def display_attendance(request: HttpRequest, course_slug: str) -> HttpResponse:
     offering = get_object_or_404(CourseOffering, slug=course_slug)
+    if not offering.attendance():
+        raise Http404()
     activities, student_data = _full_attendance_data(offering)
 
     context = {
@@ -162,6 +172,8 @@ def display_attendance(request: HttpRequest, course_slug: str) -> HttpResponse:
 @requires_course_staff_by_slug
 def export_attendance(request: HttpRequest, course_slug: str) -> HttpResponse:
     offering = get_object_or_404(CourseOffering, slug=course_slug)
+    if not offering.attendance():
+        raise Http404()
     activities, student_data = _full_attendance_data(offering)
 
     response = HttpResponse(content_type='text/csv;charset=utf-8')
