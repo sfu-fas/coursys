@@ -25,7 +25,7 @@ class AttendanceTest(TestCase):
         self.a2 = NumericActivity.objects.get(offering=self.offering, slug="a2")
         self.a3 = NumericActivity.objects.get(offering=self.offering, slug="exam")
 
-    def _insert_attendances(self):
+    def insert_attendances(self):
         Attendance(
             activity=self.a1, student=self.s1, status="YES", marker=self.inst
         ).save()
@@ -48,7 +48,7 @@ class AttendanceTest(TestCase):
     def test_pages(self):
         c = Client()
         c.login_user("ggbaker")
-        self._insert_attendances()
+        self.insert_attendances()
 
         test_views(
             self,
@@ -112,7 +112,7 @@ class AttendanceTest(TestCase):
         )
 
         # take attendance
-        self._insert_attendances()
+        self.insert_attendances()
 
         self.assertEqual(
             NumericGrade.objects.get(activity=self.a1, member=self.s1).value,

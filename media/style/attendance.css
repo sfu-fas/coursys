@@ -23,7 +23,7 @@ table#attendance .btn.inactive:hover {
         margin: 0 0.125em;
     }
 }
-@media (max-width: 600px) {
+@media (max-width: 540px) {
     table#attendance .userid {
         display: none;
     }

@@ -14,6 +14,7 @@ function attendance_update() {
     }
 }
 function attendance_ready() {
+    // set up main attendance-taking page.
     document.body.addEventListener("showSaved", function(e){
         const successNotification = window.createNotification({
             theme: 'success',

@@ -11,11 +11,14 @@ from django.views.decorators.http import require_POST
 from attendance.models import Attendance
 from coredata.models import CourseOffering, Member, Person
 from courselib.auth import requires_course_staff_by_slug
-from grades.models import Activity, NumericActivity
+from grades.models import Activity
 
 
 @requires_course_staff_by_slug
 def take(request: HttpRequest, course_slug: str, activity_slug: str) -> HttpResponse:
+    """
+    Main attendance-taking page.
+    """
     offering = get_object_or_404(CourseOffering, slug=course_slug)
     if not offering.attendance():
         raise Http404()
@@ -54,6 +57,9 @@ def take(request: HttpRequest, course_slug: str, activity_slug: str) -> HttpResp
 def set_att(
     request: HttpRequest, course_slug: str, activity_slug: str, userid: str
 ) -> HttpResponse:
+    """
+    HTMX request from a present/absent button press. (hx-post request on the buttons)
+    """
     offering = get_object_or_404(CourseOffering, slug=course_slug)
     if not offering.attendance():
         raise Http404()
@@ -75,7 +81,7 @@ def set_att(
     except Attendance.DoesNotExist:
         a = Attendance(student=student, activity=activity)
     a.marker = marker
-    a.status = "YES" if request.POST.get("status", "NO") == "YES" else "NO"
+    a.status = "YES" if request.POST.get("status", "MISSING") == "YES" else "NO"
     a.save()
 
     context = {
@@ -94,6 +100,9 @@ def set_att(
 
 @requires_course_staff_by_slug
 def refresh(request: HttpRequest, course_slug: str, activity_slug: str) -> HttpResponse:
+    """
+    Contents for periodic attendance page refresh. (Handled by media/js/attendance.js attendance_update.)
+    """
     offering = get_object_or_404(CourseOffering, slug=course_slug)
     if not offering.attendance():
         raise Http404()
@@ -136,7 +145,14 @@ def refresh(request: HttpRequest, course_slug: str, activity_slug: str) -> HttpR
 
 
 def _full_attendance_data(offering: CourseOffering):
-    activities = NumericActivity.objects.filter(offering=offering, deleted=False)
+    """
+    Data for table of all attendance results in the course.
+
+    Returns:
+    - Activity query set
+    - For each student: (Member, set of activity.ids where present)
+    """
+    activities = Activity.objects.filter(offering=offering, deleted=False)
     students = Member.objects.filter(offering=offering, role="STUD").select_related(
         "person"
     )
@@ -156,6 +172,9 @@ def _full_attendance_data(offering: CourseOffering):
 
 @requires_course_staff_by_slug
 def display_attendance(request: HttpRequest, course_slug: str) -> HttpResponse:
+    """
+    HTML table display of all attendance results.
+    """
     offering = get_object_or_404(CourseOffering, slug=course_slug)
     if not offering.attendance():
         raise Http404()
@@ -171,26 +190,33 @@ def display_attendance(request: HttpRequest, course_slug: str) -> HttpResponse:
 
 @requires_course_staff_by_slug
 def export_attendance(request: HttpRequest, course_slug: str) -> HttpResponse:
+    """
+    CSV of all attendance results.
+    """
     offering = get_object_or_404(CourseOffering, slug=course_slug)
     if not offering.attendance():
         raise Http404()
     activities, student_data = _full_attendance_data(offering)
 
-    response = HttpResponse(content_type='text/csv;charset=utf-8')
-    response['Content-Disposition'] = 'inline; filename="%s-attendance.csv"' % (course_slug)
+    response = HttpResponse(content_type="text/csv;charset=utf-8")
+    response["Content-Disposition"] = 'inline; filename="%s-attendance.csv"' % (
+        course_slug
+    )
     writer = csv.writer(response)
-    row = ['Last name', 'First name', Person.userid_header(), Person.emplid_header()]
+    row = ["Last name", "First name", Person.userid_header(), Person.emplid_header()]
     row.extend([a.short_name for a in activities])
-    row.append('Total')
+    row.append("Total")
     writer.writerow(row)
 
     for student, attended in student_data:
-        row = [student.person.last_name, student.person.first_name, student.person.userid, student.person.emplid]
-        row.extend([
-            'Y' if a.id in attended else ''
-            for a in activities
-        ])
+        row = [
+            student.person.last_name,
+            student.person.first_name,
+            student.person.userid,
+            student.person.emplid,
+        ]
+        row.extend(["Y" if a.id in attended else "" for a in activities])
         row.append(len(attended))
         writer.writerow(row)
-    
+
     return response

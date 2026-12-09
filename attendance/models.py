@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, transaction
 
 from coredata.models import Member
 from grades.models import Activity, NumericActivity, NumericGrade
@@ -27,16 +27,17 @@ class Attendance(models.Model):
         return f"{self.student.person.userid}, {self.activity.name}: {self.status}"
 
     def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
-        # Create a corresponding AttendanceChange object
-        AttendanceChange(
-            student=self.student,
-            activity=self.activity,
-            marker=self.marker,
-            status=self.status,
-        ).save()
-        # And update any downstream grades
-        self.update_linked_grades()
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            # Create a corresponding AttendanceChange object
+            AttendanceChange(
+                student=self.student,
+                activity=self.activity,
+                marker=self.marker,
+                status=self.status,
+            ).save()
+            # And update any downstream grades
+            self.update_linked_grades()
 
     def update_linked_grades(self):
         # if this is a "attendance = full marks" activity...
@@ -84,6 +85,9 @@ class Attendance(models.Model):
 
 
 class AttendanceChange(models.Model):
+    """
+    Audit-trail objects for attendance: currently recorded but not displayed anywhere
+    """
     student = models.ForeignKey(Member, on_delete=models.PROTECT, related_name="+")
     activity = models.ForeignKey(
         Activity,
