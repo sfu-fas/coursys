@@ -563,33 +563,8 @@ def compare_official(request, course_slug, activity_slug):
             g = None
         data.append((m, g, m.official_grade!=g))
     
-    #print data
     context = {'course': course, 'activity': activity, 'data': data}
     return render(request, 'grades/compare_official.html', context)
-
-from dashboard.letters import grade_change_form
-@requires_course_staff_by_slug
-def grade_change(request, course_slug, activity_slug, userid):
-    """
-    Produce grade change form
-    """
-    course = get_object_or_404(CourseOffering, slug=course_slug)
-    activity = get_object_or_404(LetterActivity, slug=activity_slug, offering=course, deleted=False)
-    member = get_object_or_404(Member, ~Q(role='DROP'), find_member(userid), offering__slug=course_slug)
-    user = Person.objects.get(userid=request.user.username)
-    grades = LetterGrade.objects.filter(activity_id=activity.id, member=member).exclude(flag='NOGR')
-    if grades:
-        grade = grades[0].letter_grade
-    else:
-        grade = None
-     
-    response = HttpResponse(content_type="application/pdf")
-    response['Content-Disposition'] = 'inline; filename="%s-gradechange.pdf"' % (userid)
-    grade_change_form(member, member.official_grade, grade, user, response)
-    return response
-
-    
-
 
 
 @requires_course_staff_by_slug
