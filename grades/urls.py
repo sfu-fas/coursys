@@ -2,6 +2,7 @@ from django.urls import include, re_path as url
 from django.views.generic import RedirectView
 from courselib.urlparts import USERID_SLUG, ACTIVITY_SLUG
 
+from attendance.urls import attendance_patterns
 from discipline.urls import discipline_offering_patterns
 from discuss.urls import discussion_patterns
 from groups.urls import group_patterns
@@ -11,6 +12,7 @@ from submission.urls import submission_patterns, similarity_patterns
 from quizzes.urls import quiz_patterns
 from forum.urls import forum_patterns
 
+import attendance.views as attendance_views
 import grades.views as grades_views
 import marking.views as marking_views
 import coredata.views as coredata_views
@@ -43,6 +45,7 @@ activity_patterns = [ # prefix /COURSE_SLUG/+ACTIVITY_SLUG/
     url(r'^similarity/', include((similarity_patterns, 'similarity'), namespace='similarity')),
     url(r'^marking/', include((marking_patterns, 'marking'), namespace='marking')),
     url(r'^quiz/', include((quiz_patterns, 'quiz'), namespace='quiz')),
+    url(r'^attendance/', include((attendance_patterns, 'attendance'), namespace='attendance')),
 ]
 
 offering_patterns = [ # prefix /COURSE_SLUG/
@@ -55,6 +58,8 @@ offering_patterns = [ # prefix /COURSE_SLUG/
 
     url(r'^grades$', grades_views.all_grades, name='all_grades'),
     url(r'^grades_csv$', grades_views.all_grades_csv, name='all_grades_csv'),
+    url(r'^attendance$', attendance_views.display_attendance, name='attendance'),
+    url(r'^attendance_csv$', attendance_views.export_attendance, name='export_attendance'),
     url(r'^activity_choice$', grades_views.activity_choice, name='activity_choice'),
     url(r'^new_numeric$', grades_views.add_numeric_activity, name='add_numeric_activity'),
     url(r'^new_letter$', grades_views.add_letter_activity, name='add_letter_activity'),

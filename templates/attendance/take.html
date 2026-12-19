@@ -1,0 +1,39 @@
+{% extends "base-wide.html" %}
+{% load static %}
+{% load compress %}
+
+{% block headextra %}
+{% compress css %}
+<link rel="stylesheet" href="{% static "styled-notifications/dist/notifications.css" %}" />
+<link rel="stylesheet" href="{% static "style/attendance.css" %}" />
+{% endcompress %}
+{% compress js %}
+<script src="{% static 'styled-notifications/dist/notifications.js' %}"></script>
+<script src="{% static 'htmx.org/dist/htmx.min.js' %}"></script>
+<script src="{% static 'js/attendance.js' %}"></script>
+{% endcompress %}
+<script nonce="{{ CSP_NONCE }}">
+const refresh_url = "{% url 'offering:attendance:refresh' course_slug=offering.slug activity_slug=activity.slug %}";
+$(document).ready(function() {
+    attendance_ready();
+});
+</script>
+{% endblock %}
+
+{% block title %}Take Attendance{% endblock %}
+{% block h1 %}Take Attendance{% endblock %}
+{% block subbreadcrumbs %}<li><a href="{% url "offering:course_info" course_slug=offering.slug %}">{{ offering.name }}</a></li><li><a href="{{ activity.get_absolute_url }}">{{activity.name}}</a></li><li>Attendance</li>{% endblock %}
+
+{% block content %}
+<table id="attendance" class="display" hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'>
+    <thead><tr><th scope="col">Last Name</th><th scope="col">First Name</th><th class="userid" scope="col">Userid</th><th scope="col">Present?</th></tr></thead>
+    <tbody>
+    {% for student, attendance in student_data %}
+        <tr>
+            <td>{{ student.person.last_name }}</td><td>{{ student.person.first_name }}</td><td class="userid">{{ student.person.userid }}</td>
+            <td>{% include "attendance/_buttons.html" with offering=offering activity=activity userid=student.person.userid status=attendance.status only %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
