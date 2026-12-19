@@ -44,9 +44,7 @@
             <td scope="row"><a href="{% url "offering:student_info" course_slug=course.slug userid=m.person.userid %}">{{m.person.sortname}}</a></td>
             <td>{{g|default_if_none:""}}</td>
             <td>{{m.official_grade|default_if_none:""}}</td>
-            <td>{{d|yesno:"yes,"}}
-              {% if d %}[<a href="{% url "offering:grade_change" course_slug=course.slug activity_slug=activity.slug userid=m.person.userid_or_emplid %}">grade change form</a>]{% endif %}
-            </td>
+            <td>{{d|yesno:"yes,"}}</td>
         </tr>
         {% endfor %}
         </tbody>
