@@ -167,7 +167,9 @@ body.widebody .main {
 body.widebody .main_content {
   margin-top: 2em;
 }
-
+body.widebody #container {
+  max-width: none; /* overrides max 1520px in SFU style: it's okay if wide pages are wide */
+}
 
 /* breadcrumb styling */
 div.breadcrumb ul {
