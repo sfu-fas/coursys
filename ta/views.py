@@ -839,7 +839,7 @@ class TAEvalNewWizard(SessionWizardView):
 
     @transaction.atomic
     def dispatch(self, request: HttpRequest, course_slug: str, userid: str) -> HttpResponse:
-        if not is_course_instr_by_slug(request, course_slug) and not requires_role(["TAAD", "ADMN"]):
+        if not is_course_instr_by_slug(request, course_slug) and not has_role(["TAAD", "ADMN"]):
             return ForbiddenResponse(request, "You do not have permission to create TA evaluation")
 
         return super().dispatch(request, course_slug, userid)
@@ -908,7 +908,7 @@ class TAEvalEditWizard(SessionWizardView):
 
     @transaction.atomic
     def dispatch(self, request: HttpRequest, course_slug: str, userid: str) -> HttpResponse:
-        if not is_course_instr_by_slug(request, course_slug) and not requires_role(["TAAD", "ADMN"]):
+        if not is_course_instr_by_slug(request, course_slug) and not has_role(["TAAD", "ADMN"]):
             return ForbiddenResponse(request, "You do not have permission to edit TA evaluation")
 
         return super().dispatch(request, course_slug, userid)

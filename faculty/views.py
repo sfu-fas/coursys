@@ -952,6 +952,7 @@ def assign_position_futureperson(request, position_id):
     return render(request, 'faculty/assign_position_futureperson.html', {'form': form, 'position_id': position_id})
 
 
+@requires_role(['ADMN', 'FACA'])
 def position_get_yellow_form_tenure(request, position_id):
     position = get_object_or_404(Position, pk=position_id)
     response = HttpResponse(content_type="application/pdf")
@@ -960,6 +961,7 @@ def position_get_yellow_form_tenure(request, position_id):
     return response
 
 
+@requires_role(['ADMN', 'FACA'])
 def position_get_yellow_form_limited(request, position_id):
     position = get_object_or_404(Position, pk=position_id)
     response = HttpResponse(content_type="application/pdf")

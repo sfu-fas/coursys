@@ -993,6 +993,7 @@ def catch_marking_configuration_error(f):
     return decorate
 
 
+@requires_course_staff_by_slug
 def marking_setup(request: HttpRequest, course_slug: str, activity_slug: str) -> HttpResponse:
     offering = get_object_or_404(CourseOffering, slug=course_slug)
     activity = get_object_or_404(Activity, slug=activity_slug, offering=offering, group=False)
