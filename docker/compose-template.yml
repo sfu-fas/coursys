@@ -124,7 +124,7 @@ services:
       - {{ data_location }}nginx_logs:/nginx_logs:rw{% if selinux %},z{% endif %}
       - {{ data_location }}dynamic_config:/dynamic_config:rw{% if selinux %},z{% endif %}
     networks:
-      - web
+      - frontend
 
   logrotate:
     build:
@@ -185,6 +185,7 @@ services:
     deploy:
       replicas: {{ app_replicas }}
     networks:
+      - frontend
       - web
     volumes:
       - {{ data_location }}csrpt_auth:/csrpt_auth:rw{% if selinux %},z{% endif %}
@@ -306,6 +307,7 @@ volumes:
   {% endif %}
 
 networks:
+  frontend:
   web:
   backend:
 

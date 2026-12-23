@@ -93,7 +93,7 @@ services:
       - /data/nginx_logs:/nginx_logs:rw,z
       - /data/dynamic_config:/dynamic_config:rw,z
     networks:
-      - web
+      - frontend
 
   logrotate:
     build:
@@ -153,6 +153,7 @@ services:
     deploy:
       replicas: 1
     networks:
+      - frontend
       - web
     volumes:
       - /data/csrpt_auth:/csrpt_auth:rw,z
@@ -265,6 +266,7 @@ volumes:
   
 
 networks:
+  frontend:
   web:
   backend:
 
