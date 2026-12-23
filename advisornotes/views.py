@@ -945,7 +945,7 @@ def record_advisor_visit(request, userid, unit_slug):
 def edit_visit_initial(request, visit_slug):
     #  This is for the initial edit, when the visit is first created.  At this point, we want to show all the SIMS
     #  stuff, set categories, and also potentially create a note.  The end date/time is set when the form is submitted.
-    visit = get_object_or_404(AdvisorVisit, slug=visit_slug, hidden=False)
+    visit = get_object_or_404(AdvisorVisit, slug=visit_slug, hidden=False, unit__in=request.units)
     already_got_sims = False
     if request.method == 'POST':
         form = AdvisorVisitFormInitial(request.POST, request.FILES, instance=visit)
@@ -1280,7 +1280,7 @@ def edit_artifact(request, artifact_slug):
     """
     View to edit a new artifact
     """
-    artifact = get_object_or_404(Artifact, slug=artifact_slug, hidden=False)
+    artifact = get_object_or_404(Artifact, slug=artifact_slug, hidden=False, unit__in=request.units)
     unit_choices = [(u.id, str(u)) for u in request.units]
     if request.POST:
         form = ArtifactForm(request.POST, instance=artifact)
@@ -1328,7 +1328,7 @@ def delete_artifact(request: HttpRequest, artifact_slug: str) -> HttpResponse:
     View to hide an artifact
     """
     if request.method == 'POST':
-        artifact = get_object_or_404(Artifact, slug=artifact_slug)
+        artifact = get_object_or_404(Artifact, slug=artifact_slug, unit__in=request.units)
         messages.add_message(request,
                             messages.SUCCESS,
                             'Artifact retired'

@@ -719,11 +719,11 @@ def download_marking_attachment(request, course_slug, activity_slug, mark_id):
 
     # get the ActivityMark object
     try:
-        am = StudentActivityMark.objects.get(id=mark_id)
+        am = StudentActivityMark.objects.get(id=mark_id, numeric_grade__activity=activity)
         groupmark = False
     except StudentActivityMark.DoesNotExist:
         try:
-            am = GroupActivityMark.objects.get(id=mark_id)
+            am = GroupActivityMark.objects.get(id=mark_id, numeric_grade__activity=activity)
             groupmark = True
         except GroupActivityMark.DoesNotExist:
             return NotFoundResponse(request)

@@ -148,7 +148,8 @@ def new_visa(request, emplid=None):
 
 @requires_role(["TAAD", "GRAD", "ADMN", "GRPD"])
 def edit_visa(request, visa_id):
-    visa = get_object_or_404(Visa, pk=visa_id, hidden=False)
+    units = Unit.sub_units(request.units)
+    visa = get_object_or_404(Visa, pk=visa_id, hidden=False, unit__in=units)
     if request.method == 'POST':
         form = VisaForm(request, request.POST, instance=visa)
         if form.is_valid():
@@ -174,14 +175,16 @@ def edit_visa(request, visa_id):
 
 @requires_role(["TAAD", "GRAD", "ADMN", "GRPD"])
 def view_visa(request, visa_id):
-    visa = get_object_or_404(Visa, pk=visa_id, hidden=False)
+    units = Unit.sub_units(request.units)
+    visa = get_object_or_404(Visa, pk=visa_id, hidden=False, unit__in=units)
     return render(request, 'visas/view_visa.html', {'visa': visa})
 
 
 @requires_role(["TAAD", "GRAD", "ADMN", "GRPD"])
 def delete_visa(request, visa_id):
+    units = Unit.sub_units(request.units)
     if request.method == 'POST':
-        visa = get_object_or_404(Visa, pk=visa_id, hidden=False)
+        visa = get_object_or_404(Visa, pk=visa_id, hidden=False, unit__in=units)
         messages.add_message(request,
                              messages.SUCCESS,
                             'Visa for %s was deleted.' % visa.person.name()
@@ -219,7 +222,8 @@ def download_visas_csv(request):
 @requires_role(["TAAD", "GRAD", "ADMN", "GRPD"])
 @transaction.atomic
 def new_attachment(request, visa_id):
-    visa = get_object_or_404(Visa, pk=visa_id, hidden=False)
+    units = Unit.sub_units(request.units)
+    visa = get_object_or_404(Visa, pk=visa_id, hidden=False, unit__in=units)
     editor = get_object_or_404(Person, userid=request.user.username)
 
     form = VisaAttachmentForm()
@@ -252,7 +256,8 @@ def new_attachment(request, visa_id):
 
 @requires_role(["TAAD", "GRAD", "ADMN", "GRPD"])
 def view_attachment(request, visa_id, attach_slug):
-    visa = get_object_or_404(Visa, pk=visa_id, hidden=False)
+    units = Unit.sub_units(request.units)
+    visa = get_object_or_404(Visa, pk=visa_id, hidden=False, unit__in=units)
     attachment = get_object_or_404(visa.attachments.all(), slug=attach_slug)
     filename = attachment.contents.name.rsplit('/')[-1]
     resp = StreamingHttpResponse(attachment.contents.chunks(), content_type=attachment.mediatype)
@@ -263,7 +268,8 @@ def view_attachment(request, visa_id, attach_slug):
 
 @requires_role(["TAAD", "GRAD", "ADMN", "GRPD"])
 def download_attachment(request, visa_id, attach_slug):
-    visa = get_object_or_404(Visa, pk=visa_id, hidden=False)
+    units = Unit.sub_units(request.units)
+    visa = get_object_or_404(Visa, pk=visa_id, hidden=False, unit__in=units)
     attachment = get_object_or_404(visa.attachments.all(), slug=attach_slug)
     filename = attachment.contents.name.rsplit('/')[-1]
     resp = StreamingHttpResponse(attachment.contents.chunks(), content_type=attachment.mediatype)
@@ -274,7 +280,8 @@ def download_attachment(request, visa_id, attach_slug):
 
 @requires_role(["TAAD", "GRAD", "ADMN", "GRPD"])
 def delete_attachment(request, visa_id, attach_slug):
-    visa = get_object_or_404(Visa, pk=visa_id, hidden=False)
+    units = Unit.sub_units(request.units)
+    visa = get_object_or_404(Visa, pk=visa_id, hidden=False, unit__in=units)
     attachment = get_object_or_404(visa.attachments.all(), slug=attach_slug)
     attachment.hide()
     messages.add_message(request,

@@ -9,7 +9,7 @@ from log.models import LogEntry
 
 @requires_role("GRAD")
 def manage_documents(request, grad_slug):
-    grad = get_object_or_404(GradStudent, slug = grad_slug)
+    grad = get_object_or_404(GradStudent, slug = grad_slug, program__unit__in=request.units)
     documents = ExternalDocument.objects.filter(student=grad).order_by('date')
     
     if request.method == 'POST':

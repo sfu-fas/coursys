@@ -1842,7 +1842,7 @@ def search_scholarships_by_student(request, student_id):
     allowed = set(['FUND', 'FDMA'])
     if not (roles & allowed):
         return ForbiddenResponse(request, "Not permitted to search scholarships by student.")
-    scholarships = Scholarship.objects.filter(student__person__emplid=student_id)
+    scholarships = Scholarship.objects.filter(student__person__emplid=student_id, student__program__unit__in=request.units)
     response = HttpResponse(content_type="application/json")
     data = [{'value': s.pk, 'display': s.scholarship_type.unit.label + ": " + s.scholarship_type.name + " (" + s.start_semester.name + " to " + s.end_semester.name + ")"}  for s in scholarships]
     json.dump(data, response, indent=1)

@@ -13,7 +13,7 @@ get_semester = Semester.get_semester
 
 @requires_role("GRAD")
 def manage_scholarships(request, grad_slug):
-    grad = get_object_or_404(GradStudent, slug = grad_slug)
+    grad = get_object_or_404(GradStudent, slug = grad_slug, program__unit__in=request.units)
     scholarship_type_choices = [(st.id, st.name) for st in ScholarshipType.objects.filter(unit__in=request.units, hidden=False).order_by('unit__slug', 'name')]
     scholarships = Scholarship.objects.filter(student=grad).select_related('scholarship_type').order_by('start_semester__name')
     sims_scholarships = GradScholarship.objects.filter(student=grad, removed=False).order_by('semester__name')

@@ -10,7 +10,7 @@ from log.models import LogEntry
 
 @requires_role("GRAD")
 def manage_otherfunding(request, grad_slug):
-    grad = get_object_or_404(GradStudent, slug = grad_slug)
+    grad = get_object_or_404(GradStudent, slug = grad_slug, program__unit__in=request.units)
     otherfunding = OtherFunding.objects.filter(student=grad).order_by('semester__name')
     
     if request.method == 'POST':

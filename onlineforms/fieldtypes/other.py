@@ -84,7 +84,7 @@ class ListField(FieldBase):
         infos = fieldsubmission.data['info']
         html = '<ul>'
         for info in infos:
-            html += '<li>' + info + '</li>'
+            html += '<li>' + escape(info) + '</li>'
         html += '</ul>'
 
         return mark_safe(html)

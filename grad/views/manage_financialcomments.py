@@ -10,7 +10,7 @@ from log.models import LogEntry
 
 @requires_role("GRAD", get_only=["GRPD"])
 def manage_financialcomments(request, grad_slug):
-    grad = get_object_or_404(GradStudent, slug = grad_slug)
+    grad = get_object_or_404(GradStudent, slug = grad_slug, program__unit__in=request.units)
     financial_comments = FinancialComment.objects.filter(student=grad, removed=False).order_by('semester__name')
     
     if request.method == 'POST':

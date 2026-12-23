@@ -11,7 +11,7 @@ from log.models import LogEntry
 
 @requires_role("GRAD")
 def manage_promises(request, grad_slug):
-    grad = get_object_or_404(GradStudent, slug = grad_slug)
+    grad = get_object_or_404(GradStudent, slug = grad_slug, program__unit__in=request.units)
     promises = Promise.objects.filter(student=grad).order_by('start_semester__name')
     
     if request.method == 'POST':

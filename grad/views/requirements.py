@@ -20,7 +20,7 @@ def requirements(request):
 
 @requires_role("GRAD")
 def toggle_requirement(request, requirement_id):
-    requirement = get_object_or_404(GradRequirement, pk=requirement_id)
+    requirement = get_object_or_404(GradRequirement, pk=requirement_id, program__unit__in=request.units)
     if request.method == 'POST':
         requirement.hidden = not requirement.hidden
         requirement.save()

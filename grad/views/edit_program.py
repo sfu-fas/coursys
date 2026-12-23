@@ -9,7 +9,7 @@ from grad.models import GradProgram
 
 @requires_role("GRAD", get_only=["GRPD"])
 def edit_program(request, program_id):
-    program = get_object_or_404(GradProgram, id=program_id)
+    program = get_object_or_404(GradProgram, id=program_id, unit__in=request.units)
     if request.method == 'POST':
         form = GradProgramForm(request.POST, instance=program)
         form.fields['unit'].disabled=True

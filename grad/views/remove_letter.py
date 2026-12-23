@@ -10,7 +10,7 @@ from django.urls import reverse
 
 @requires_role("GRAD")
 def remove_letter(request, grad_slug, letter_slug):
-    grad = get_object_or_404(GradStudent, slug=grad_slug)
+    grad = get_object_or_404(GradStudent, slug=grad_slug, program__unit__in=request.units)
     letter = Letter.objects.get(student=grad, slug=letter_slug)
     if request.method == 'POST':
         letter.removed = True

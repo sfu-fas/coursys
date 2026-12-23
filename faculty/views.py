@@ -796,7 +796,8 @@ def new_position(request):
 
 @requires_role(['ADMN', 'FACA'])
 def view_position(request, position_id):
-    position = get_object_or_404(Position, pk=position_id)
+    units = Unit.sub_units(request.units)
+    position = get_object_or_404(Position, pk=position_id, unit__in=units)
     can_wizard = False
     # Let's first see if we have a real person for this position
     if position.any_person and position.any_person.person:
@@ -812,7 +813,8 @@ def view_position(request, position_id):
 
 @requires_role(['ADMN', 'FACA'])
 def edit_position(request, position_id):
-    position = get_object_or_404(Position, pk=position_id)
+    units = Unit.sub_units(request.units)
+    position = get_object_or_404(Position, pk=position_id, unit__in=units)
     if request.method == 'POST':
         form = PositionForm(request.POST, instance=position)
         if form.is_valid():
@@ -837,7 +839,8 @@ def edit_position(request, position_id):
 
 @requires_role(['ADMN', 'FACA'])
 def delete_position(request, position_id):
-    position = get_object_or_404(Position, pk=position_id)
+    units = Unit.sub_units(request.units)
+    position = get_object_or_404(Position, pk=position_id, unit__in=units)
     position.hide()
     position.save()
     messages.add_message(request, messages.SUCCESS, 'Succesfully hid position.')
@@ -856,13 +859,15 @@ def list_positions(request):
 
 @requires_role(['ADMN', 'FACA'])
 def assign_position_entry(request, position_id):
-    position = get_object_or_404(Position, pk=position_id)
+    units = Unit.sub_units(request.units)
+    position = get_object_or_404(Position, pk=position_id, unit__in=units)
     return render(request, 'faculty/assign_position_entry.html', {'position': position})
 
 
 @requires_role(['ADMN', 'FACA'])
 def assign_position_person(request, position_id):
-    position = get_object_or_404(Position, pk=position_id)
+    units = Unit.sub_units(request.units)
+    position = get_object_or_404(Position, pk=position_id, unit__in=units)
     if request.method == 'POST':
         form = PositionPersonForm(request.POST)
         if form.is_valid():
@@ -901,7 +906,8 @@ def assign_position_person(request, position_id):
 
 @requires_role(['ADMN', 'FACA'])
 def position_add_credentials(request, position_id):
-    position = get_object_or_404(Position, pk=position_id)
+    units = Unit.sub_units(request.units)
+    position = get_object_or_404(Position, pk=position_id, unit__in=units)
     if request.method == 'POST':
         form = PositionCredentialsForm(request.POST, instance=position)
         if form.is_valid():
@@ -923,7 +929,8 @@ def position_add_credentials(request, position_id):
 
 @requires_role(['ADMN', 'FACA'])
 def assign_position_futureperson(request, position_id):
-    position = get_object_or_404(Position, pk=position_id)
+    units = Unit.sub_units(request.units)
+    position = get_object_or_404(Position, pk=position_id, unit__in=units)
     if request.method == 'POST':
         form = FuturePersonForm(request.POST)
         if form.is_valid():
@@ -954,7 +961,8 @@ def assign_position_futureperson(request, position_id):
 
 @requires_role(['ADMN', 'FACA'])
 def position_get_yellow_form_tenure(request, position_id):
-    position = get_object_or_404(Position, pk=position_id)
+    units = Unit.sub_units(request.units)
+    position = get_object_or_404(Position, pk=position_id, unit__in=units)
     response = HttpResponse(content_type="application/pdf")
     response['Content-Disposition'] = 'inline; filename="yellowform.pdf"'
     position_yellow_form_tenure(position, response)
@@ -963,7 +971,8 @@ def position_get_yellow_form_tenure(request, position_id):
 
 @requires_role(['ADMN', 'FACA'])
 def position_get_yellow_form_limited(request, position_id):
-    position = get_object_or_404(Position, pk=position_id)
+    units = Unit.sub_units(request.units)
+    position = get_object_or_404(Position, pk=position_id, unit__in=units)
     response = HttpResponse(content_type="application/pdf")
     response['Content-Disposition'] = 'inline; filename="yellowform.pdf"'
     position_yellow_form_limited(position, response)
